@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "YT Tool",
+  "version": "0.1.0",
+  "description": "優化 YouTube 使用體驗：播放速度微調、隱藏干擾元素、停用自動播放、剩餘時間與截圖。",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "action": {
+    "default_title": "YT Tool",
+    "default_popup": "src/popup/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["src/shared/defaults.js", "src/content/content.js"],
+      "css": ["src/content/content.css"],
+      "run_at": "document_start"
+    }
+  ]
+}

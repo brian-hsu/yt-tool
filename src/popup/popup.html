@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>YT Tool</h1>
+
+  <section>
+    <h2>播放速度</h2>
+    <label><input type="checkbox" data-key="speedKeys"> 快捷鍵 <kbd>[</kbd> <kbd>]</kbd> 調速、<kbd>\</kbd> 還原</label>
+    <label class="row">每次調整
+      <select data-key="speedStep">
+        <option value="0.05">0.05</option>
+        <option value="0.1">0.1</option>
+        <option value="0.25">0.25</option>
+        <option value="0.5">0.5</option>
+      </select>
+    </label>
+    <label><input type="checkbox" data-key="rememberSpeed"> 換影片時沿用上次速度</label>
+  </section>
+
+  <section>
+    <h2>隱藏</h2>
+    <label><input type="checkbox" data-key="hideShorts"> Shorts</label>
+    <label><input type="checkbox" data-key="hideHomeFeed"> 首頁推薦</label>
+    <label><input type="checkbox" data-key="hideRelated"> 觀看頁右側推薦</label>
+    <label><input type="checkbox" data-key="hideComments"> 留言區</label>
+    <label><input type="checkbox" data-key="hideEndCards"> 片尾畫面卡片</label>
+  </section>
+
+  <section>
+    <h2>播放與工具</h2>
+    <label><input type="checkbox" data-key="durationBeforeTitle"> 影片長度 / 清單 / 直播標籤顯示在標題前</label>
+    <label><input type="checkbox" data-key="disableAutoplay"> 停用自動播放下一部</label>
+    <label><input type="checkbox" data-key="showRemaining"> 顯示剩餘時間（依速度換算）</label>
+    <label><input type="checkbox" data-key="screenshotButton"> 播放器截圖按鈕</label>
+  </section>
+
+  <script src="../shared/defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+/* 隱藏干擾元素：由 content.js 在 <html> 上切換 class 控制。
+   YouTube 改版時選擇器可能失效，集中在這裡方便維護。 */
+
+/* Shorts */
+html.ytt-hide-shorts ytd-reel-shelf-renderer,
+html.ytt-hide-shorts ytd-rich-shelf-renderer[is-shorts],
+html.ytt-hide-shorts ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html.ytt-hide-shorts grid-shelf-view-model,
+html.ytt-hide-shorts ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html.ytt-hide-shorts ytd-video-renderer:has(a[href^="/shorts/"]),
+html.ytt-hide-shorts ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html.ytt-hide-shorts ytd-mini-guide-entry-renderer[aria-label="Shorts"] {
+  display: none !important;
+}
+
+/* 首頁推薦 */
+html.ytt-hide-home-feed ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+  display: none !important;
+}
+
+/* 觀看頁右側推薦影片（保留播放清單面板） */
+html.ytt-hide-related ytd-watch-flexy #related {
+  display: none !important;
+}
+
+/* 留言區 */
+html.ytt-hide-comments ytd-watch-flexy ytd-comments#comments {
+  display: none !important;
+}
+
+/* 片尾畫面卡片 */
+html.ytt-hide-end-cards .ytp-ce-element,
+html.ytt-hide-end-cards .ytp-endscreen-content {
+  display: none !important;
+}
+
+/* 速度提示 */
+.ytt-toast {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font: 500 18px/1.4 Roboto, Arial, sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.ytt-toast.ytt-show {
+  opacity: 1;
+}
+
+/* 清單：標題前的影片長度（反白小標籤，深淺色主題都清楚） */
+.ytt-duration {
+  display: inline-block;
+  width: fit-content;
+  margin-bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #0f0f0f;
+  color: #fff;
+  font: 600 12px/1.5 Roboto, Arial, sans-serif;
+  letter-spacing: 0.2px;
+}
+html[dark] .ytt-duration {
+  background: #f1f1f1;
+  color: #0f0f0f;
+}
+/* 影片長度分級（避開清單的藍、直播的紅） */
+.ytt-duration--short,
+html[dark] .ytt-duration--short {
+  background: #1e8e3e; /* 3 分鐘內：綠 */
+  color: #fff;
+}
+.ytt-duration--medium,
+html[dark] .ytt-duration--medium {
+  background: #f9ab00; /* 3 到 20 分鐘：琥珀 */
+  color: #202124;
+}
+.ytt-duration--long,
+html[dark] .ytt-duration--long {
+  background: #8430ce; /* 超過 20 分鐘：紫 */
+  color: #fff;
+}
+.ytt-duration--list,
+html[dark] .ytt-duration--list {
+  background: #065fd4;
+  color: #fff;
+}
+.ytt-duration--live,
+html[dark] .ytt-duration--live {
+  background: #cc0000;
+  color: #fff;
+}
+
+/* 已搬到標題前的縮圖右下角標籤 */
+.ytt-moved-badge {
+  display: none !important;
+}
+
+/* 剩餘時間 */
+.ytt-remaining {
+  margin-left: 6px;
+  opacity: 0.8;
+}
+
+/* 截圖按鈕 */
+.ytt-screenshot-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+.ytt-screenshot-btn svg {
+  width: 24px;
+  height: 24px;
+  fill: #fff;
+}
