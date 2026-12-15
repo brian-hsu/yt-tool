@@ -1,21 +1,16 @@
-// YT Tool content script。依賴 src/shared/defaults.js 提供的 YTT_DEFAULTS。
+// YT Tool 的 YouTube 專用 content script。
+// 依賴 src/shared/defaults.js 提供的 YTT_DEFAULTS（由 manifest 中先注入的 speed.js 那組載入）。
+// 播放速度在 speed.js，所有網站共用。
 (() => {
   'use strict';
 
   let settings = { ...YTT_DEFAULTS };
-  let desiredRate = 1;        // 想要維持的播放速度
-  let lastLoadAt = 0;         // 影片最後一次開始載入的時間，用來分辨 YouTube 自己重設速度
   const boundVideos = new WeakSet();
 
   // ---------- 設定 ----------
 
   async function loadSettings() {
-    const [sync, local] = await Promise.all([
-      chrome.storage.sync.get(YTT_DEFAULTS),
-      chrome.storage.local.get({ lastSpeed: 1 }),
-    ]);
-    settings = { ...YTT_DEFAULTS, ...sync };
-    desiredRate = settings.rememberSpeed ? local.lastSpeed : 1;
+    settings = { ...YTT_DEFAULTS, ...(await chrome.storage.sync.get(YTT_DEFAULTS)) };
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -43,83 +38,15 @@
     }
   }
 
-  // ---------- 播放速度 ----------
+  // ---------- 主影片 ----------
 
   const getVideo = () => document.querySelector('video.html5-main-video');
-  const getPlayer = () => document.getElementById('movie_player');
-
-  function clampRate(r) {
-    return Math.min(YTT_SPEED_MAX, Math.max(YTT_SPEED_MIN, Math.round(r * 100) / 100));
-  }
-
-  function setRate(rate, { save = true, toast = true } = {}) {
-    desiredRate = clampRate(rate);
-    const video = getVideo();
-    if (video) video.playbackRate = desiredRate;
-    if (save && settings.rememberSpeed) chrome.storage.local.set({ lastSpeed: desiredRate });
-    if (toast) showToast(`${desiredRate.toFixed(2).replace(/\.?0+$/, '')}x`);
-    updateRemaining();
-  }
-
-  let toastTimer;
-  function showToast(text) {
-    const player = getPlayer();
-    if (!player) return;
-    let el = player.querySelector('.ytt-toast');
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'ytt-toast';
-      player.appendChild(el);
-    }
-    el.textContent = text;
-    el.classList.add('ytt-show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('ytt-show'), 900);
-  }
-
-  function isTyping(e) {
-    const t = e.target;
-    return t instanceof HTMLElement &&
-      (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-  }
-
-  document.addEventListener('keydown', (e) => {
-    if (!settings.speedKeys || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!getVideo()) return;
-    const step = Number(settings.speedStep) || 0.1;
-    let handled = true;
-    switch (e.key) {
-      case ']': setRate(desiredRate + step); break;
-      case '[': setRate(desiredRate - step); break;
-      case '\\': setRate(1); break;
-      default: handled = false;
-    }
-    if (handled) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }, true);
 
   function bindVideo(video) {
     if (boundVideos.has(video)) return;
     boundVideos.add(video);
-
-    video.addEventListener('loadstart', () => { lastLoadAt = Date.now(); });
-    video.addEventListener('loadedmetadata', () => {
-      if (!settings.rememberSpeed) desiredRate = 1;
-      video.playbackRate = desiredRate;
-    });
-    video.addEventListener('ratechange', () => {
-      if (video.playbackRate === desiredRate) return;
-      if (Date.now() - lastLoadAt < 2000) {
-        // 剛換影片時 YouTube 會把速度重設回 1，蓋回我們要的速度
-        video.playbackRate = desiredRate;
-      } else {
-        // 使用者用 YouTube 自己的選單改了速度，就跟著記住
-        setRate(video.playbackRate, { toast: false });
-      }
-    });
     video.addEventListener('timeupdate', updateRemaining);
+    video.addEventListener('ratechange', updateRemaining); // 剩餘時間依速度換算
   }
 
   // ---------- 停用自動播放下一部 ----------
@@ -359,10 +286,7 @@
   function applyAll() {
     applyHideClasses();
     const video = getVideo();
-    if (video) {
-      bindVideo(video);
-      if (video.playbackRate !== desiredRate) video.playbackRate = desiredRate;
-    }
+    if (video) bindVideo(video);
     applyAutoplay();
     applyDurationLabels();
     updateRemaining();

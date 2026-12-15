@@ -4,7 +4,8 @@ const YTT_DEFAULTS = Object.freeze({
   // 播放速度
   speedKeys: true,       // 啟用 [ ] \ 快捷鍵
   speedStep: 0.1,        // 每次調整的級距
-  rememberSpeed: true,   // 換影片時沿用上次的速度
+  rememberSpeed: true,   // 換影片時沿用上次的速度（每個網域分開記）
+  speedAllSites: true,   // 速度功能也套用到 YouTube 以外的網站
 
   // 隱藏干擾元素
   hideShorts: false,
