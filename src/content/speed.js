@@ -149,17 +149,26 @@
 
   const BADGE_MIN_W = 200;
   const BADGE_MIN_H = 120;
+  const BADGE_REVEAL_MS = 5000;
   const BADGE_POS_KEY = `badgePos:${location.hostname}`;
-  const badgedVideos = new Map(); // video -> { host, wrap, label }
+  const badgedVideos = new WeakMap();
   let badgePos = { x: 8, y: 8 };
 
-  // 平常幾乎透明；滑鼠移上去（或拖曳中）完全不透明、文字變黃
+  // 播放器可能在載入後才顯示，即使影片還暫停也要跟著尺寸更新。
+  const badgeSizes = new ResizeObserver((entries) => {
+    for (const { target: video } of entries) {
+      if (!video.isConnected) badgeSizes.unobserve(video);
+      updateBadge(video);
+    }
+  });
+
   const BADGE_HTML = `<style>
     .wrap { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px;
-      border-radius: 5px; background: rgba(0,0,0,.6); color: #fff; opacity: .3;
+      border-radius: 5px; background: #242424; color: #fff; opacity: .4;
       font: 600 13px/1.5 system-ui, Roboto, Arial, sans-serif; user-select: none;
-      cursor: grab; touch-action: none; transition: opacity .15s; }
-    .wrap:hover, .wrap.dragging { opacity: 1; background: #000; color: #ffd600; }
+      cursor: grab; touch-action: none; transition: background-color .15s; }
+    .wrap:hover, .wrap.dragging, .wrap.revealed { opacity: 1; }
+    .wrap:hover, .wrap.dragging { background: #000; color: #ffd600; }
     .wrap.dragging { cursor: grabbing; }
     .rate { min-width: 3.4em; padding: 0 3px; text-align: center; font-variant-numeric: tabular-nums; }
     button { all: unset; display: none; padding: 0 6px; border-radius: 3px; cursor: pointer; font: inherit; color: inherit; }
@@ -175,6 +184,7 @@
 
   function createBadge(video) {
     const host = document.createElement('ytt-speed-badge');
+    host.style.cssText = 'all:initial;display:block;position:absolute;z-index:2147483646;width:max-content';
     const root = host.attachShadow({ mode: 'closed' });
     root.innerHTML = BADGE_HTML;
     const wrap = root.querySelector('.wrap');
@@ -193,7 +203,7 @@
     wrap.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('button')) return;
       e.preventDefault();
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: { ...badgePos } };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: clampPos(video, badge) };
       wrap.setPointerCapture(e.pointerId);
       wrap.classList.add('dragging');
     });
@@ -215,22 +225,45 @@
     return badge;
   }
 
-  // 把偏移量限制在影片範圍內（影片縮小或切換全螢幕時也不會跑出畫面）
+  // Udemy 等播放器會用置中的 contain 留黑邊；以實際影像而非整個 <video> 為準。
+  function pictureBounds(video) {
+    const width = video.offsetWidth;
+    const height = video.offsetHeight;
+    const { videoWidth, videoHeight } = video;
+    if (videoWidth && videoHeight) {
+      const scale = Math.min(width / videoWidth, height / videoHeight);
+      const fittedWidth = Math.round(videoWidth * scale);
+      const fittedHeight = Math.round(videoHeight * scale);
+      if (fittedWidth !== width || fittedHeight !== height) {
+        const { objectFit, objectPosition } = getComputedStyle(video);
+        if (objectFit === 'contain' && objectPosition === '50% 50%') {
+          return { x: (width - fittedWidth) / 2, y: (height - fittedHeight) / 2,
+            width: fittedWidth, height: fittedHeight };
+        }
+      }
+    }
+    return { x: 0, y: 0, width, height };
+  }
+
   function clampPos(video, badge) {
-    const maxX = Math.max(0, video.offsetWidth - badge.host.offsetWidth);
-    const maxY = Math.max(0, video.offsetHeight - badge.host.offsetHeight);
+    const { width, height } = pictureBounds(video);
     return {
-      x: Math.round(Math.min(maxX, Math.max(0, badgePos.x))),
-      y: Math.round(Math.min(maxY, Math.max(0, badgePos.y))),
+      x: Math.round(Math.max(0, Math.min(badgePos.x, width - badge.host.offsetWidth))),
+      y: Math.round(Math.max(0, Math.min(badgePos.y, height - badge.host.offsetHeight))),
     };
   }
 
-  // 與影片同一個定位基準，所以用 offsetTop/Left 加上偏移量
   function positionBadge(video, badge) {
-    const { x, y } = clampPos(video, badge);
-    const style = `all:initial;display:block;position:absolute;z-index:2147483646;` +
-      `top:${video.offsetTop + y}px;left:${video.offsetLeft + x}px`;
-    if (badge.host.style.cssText !== style) badge.host.style.cssText = style;
+    const { x, y, width, height } = pictureBounds(video);
+    const { style } = badge.host;
+    const left = `${video.offsetLeft + x}px`;
+    const top = `${video.offsetTop + y}px`;
+    // translate 的百分比以標記自身為準；滑鼠移入展開按鈕時也不會超出畫面。
+    const translate = `clamp(0px, ${badgePos.x}px, -100% + ${width}px) ` +
+      `clamp(0px, ${badgePos.y}px, -100% + ${height}px)`;
+    if (style.left !== left) style.left = left;
+    if (style.top !== top) style.top = top;
+    if (style.translate !== translate) style.translate = translate;
   }
 
   function updateBadge(video) {
@@ -249,21 +282,36 @@
     const text = `${video.playbackRate.toFixed(2)}x`;
     if (badge.label.textContent !== text) badge.label.textContent = text;
     positionBadge(video, badge); // 文字先更新，寬度才正確
+    return badge;
+  }
+
+  function watchBadge(video) {
+    badgeSizes.observe(video, { box: 'border-box' });
+    updateBadge(video);
   }
 
   function refreshBadges() {
-    for (const video of [...badgedVideos.keys()]) updateBadge(video);
-    if (enabled() && settings.speedBadge) {
-      document.querySelectorAll('video').forEach((v) => { if (!v.paused) updateBadge(v); });
-    }
+    document.querySelectorAll('video').forEach(watchBadge);
   }
 
-  // 影片開始播放、速度改變、播放中（約每 250ms，順便跟上版面變化）時更新
-  for (const type of ['play', 'ratechange', 'timeupdate', 'loadedmetadata']) {
+  for (const type of ['loadedmetadata', 'play', 'resize']) {
     document.addEventListener(type, (e) => {
-      if (e.target instanceof HTMLVideoElement) updateBadge(e.target);
+      if (e.target instanceof HTMLVideoElement) watchBadge(e.target);
     }, true);
   }
+  document.addEventListener('ratechange', (e) => {
+    if (!(e.target instanceof HTMLVideoElement)) return;
+    const badge = updateBadge(e.target);
+    if (!badge) return;
+    badge.wrap.classList.add('revealed');
+    clearTimeout(badge.revealTimer);
+    badge.revealTimer = setTimeout(() => badge.wrap.classList.remove('revealed'), BADGE_REVEAL_MS);
+  }, true);
+
+  // 播放中也更新位置，跟上尺寸不變的版面變化。
+  document.addEventListener('timeupdate', (e) => {
+    if (e.target instanceof HTMLVideoElement) updateBadge(e.target);
+  }, true);
   window.addEventListener('resize', refreshBadges);
   document.addEventListener('fullscreenchange', refreshBadges);
 
