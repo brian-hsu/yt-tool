@@ -4,12 +4,14 @@
   'use strict';
 
   const IS_YOUTUBE = location.hostname === 'www.youtube.com';
+  const IS_UDEMY = location.hostname === 'udemy.com' || location.hostname.endsWith('.udemy.com');
   const STORAGE_KEY = `speed:${location.hostname}`;
   const RESET_GUARD_MS = 2000; // 影片開始載入後這段時間內，網站把速度改掉視為「網站重設」而蓋回去
   const MAX_REAPPLY = 3;       // 每次載入最多蓋回幾次
 
   let settings = { ...YTT_DEFAULTS };
   let desiredRate = 1;
+  let hasSavedRate = false;
 
   const enabled = () => IS_YOUTUBE || settings.speedAllSites;
 
@@ -18,11 +20,12 @@
   async function loadSettings() {
     const [sync, local] = await Promise.all([
       chrome.storage.sync.get(YTT_DEFAULTS),
-      chrome.storage.local.get({ [STORAGE_KEY]: 1, [BADGE_POS_KEY]: badgePos }),
+      chrome.storage.local.get([STORAGE_KEY, BADGE_POS_KEY]),
     ]);
     settings = { ...YTT_DEFAULTS, ...sync };
-    desiredRate = local[STORAGE_KEY];
-    badgePos = local[BADGE_POS_KEY];
+    hasSavedRate = local[STORAGE_KEY] !== undefined;
+    desiredRate = local[STORAGE_KEY] ?? 1;
+    badgePos = local[BADGE_POS_KEY] ?? badgePos;
     refreshBadges();
     if (shouldAutoApply()) document.querySelectorAll('video').forEach(applyDesiredRate);
   }
@@ -66,7 +69,10 @@
 
   function remember(rate) {
     desiredRate = rate;
-    if (settings.rememberSpeed) chrome.storage.local.set({ [STORAGE_KEY]: rate });
+    if (settings.rememberSpeed) {
+      hasSavedRate = true;
+      chrome.storage.local.set({ [STORAGE_KEY]: rate });
+    }
   }
 
   function setRate(video, rate, { toast = true } = {}) {
@@ -300,8 +306,9 @@
     }, true);
   }
   document.addEventListener('ratechange', (e) => {
-    if (!(e.target instanceof HTMLVideoElement)) return;
-    const badge = updateBadge(e.target);
+    const video = e.target;
+    if (!(video instanceof HTMLVideoElement) || udemyPlaybacks.get(video)) return;
+    const badge = updateBadge(video);
     if (!badge) return;
     badge.wrap.classList.add('revealed');
     clearTimeout(badge.revealTimer);
@@ -323,13 +330,39 @@
   const otherSpeedTool = () => !!document.querySelector('vsc-controller, .vsc-controller');
 
   const loads = new WeakMap(); // video -> { at: 載入時間, reapplied: 已補回次數 }
+  const udemyPlaybacks = new WeakMap(); // null：已播放；{ rate }：等待還原倍速
+
+  if (IS_UDEMY) {
+    document.addEventListener('play', (e) => {
+      const video = e.target;
+      if (!(video instanceof HTMLVideoElement) || !video.closest('[id^="shaka-video-container-"]')) return;
+      const previous = udemyPlaybacks.get(video);
+      const firstPlay = previous === undefined;
+      if (!enabled() || otherSpeedTool() || (firstPlay && (!settings.rememberSpeed || !hasSavedRate))) {
+        udemyPlaybacks.set(video, null);
+        return;
+      }
+
+      // 舊版 Udemy 每次 play 都會套回選單倍速；首次播放用已記住的速度，繼續播放則沿用暫停前的速度。
+      const pending = { rate: firstPlay ? desiredRate : (previous?.rate ?? video.playbackRate) };
+      udemyPlaybacks.set(video, pending);
+      setTimeout(() => {
+        if (udemyPlaybacks.get(video) !== pending) return;
+        udemyPlaybacks.set(video, null);
+        if (video.isConnected && video.playbackRate !== pending.rate) video.playbackRate = pending.rate;
+      }, 0);
+    }, true);
+  }
 
   function shouldAutoApply() {
     return enabled() && settings.rememberSpeed && !otherSpeedTool();
   }
 
   document.addEventListener('loadstart', (e) => {
-    if (e.target instanceof HTMLVideoElement) loads.set(e.target, { at: Date.now(), reapplied: 0 });
+    const video = e.target;
+    if (!(video instanceof HTMLVideoElement)) return;
+    loads.set(video, { at: Date.now(), reapplied: 0 });
+    udemyPlaybacks.delete(video);
   }, true);
 
   document.addEventListener('loadedmetadata', (e) => {
@@ -338,7 +371,7 @@
 
   document.addEventListener('ratechange', (e) => {
     const video = e.target;
-    if (!(video instanceof HTMLVideoElement) || !shouldAutoApply()) return;
+    if (!(video instanceof HTMLVideoElement) || udemyPlaybacks.get(video) || !shouldAutoApply()) return;
     const rate = video.playbackRate;
     if (rate === desiredRate || !(rate > 0)) return; // 0、NaN 等異常值不處理
     const load = loads.get(video);
