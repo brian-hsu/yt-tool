@@ -82,6 +82,42 @@ html[dark] .ytt-duration--live {
   display: none !important;
 }
 
+/* 章節刻線：畫在原生章節的間隙，不參與排版或拖曳。 */
+#movie_player .ytp-progress-bar .ytp-chapters-container >
+.ytp-chapter-hover-container + .ytp-chapter-hover-container::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: 0;
+  left: -3px;
+  z-index: 40;
+  width: 2px;
+  border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 80%);
+  pointer-events: none;
+}
+
+#movie_player .ytp-tooltip.ytp-preview .ytp-tooltip-progress-bar-pill:has(> .ytp-tooltip-progress-bar-pill-title:not(:empty)) {
+  padding-inline: 10px;
+  background-color: rgb(12 12 12 / 94%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 18%), 0 2px 8px rgb(0 0 0 / 40%);
+}
+
+#movie_player .ytp-tooltip.ytp-preview .ytp-tooltip-progress-bar-pill-title:not(:empty) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #fff;
+  font-size: 1.15em;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
+}
+
 /* 剩餘時間 */
 .ytt-remaining {
   margin-left: 6px;

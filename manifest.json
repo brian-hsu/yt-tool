@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YT Tool",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "優化 YouTube 使用體驗：播放速度微調、隱藏干擾元素、停用自動播放、剩餘時間與截圖，並為 YouTube Music 加入音量控制、快速分享與儲存至播放清單。",
   "permissions": ["storage"],
   "host_permissions": ["https://www.youtube.com/*"],
