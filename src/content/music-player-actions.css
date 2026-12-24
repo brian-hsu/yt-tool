@@ -1,4 +1,4 @@
-.ytt-music-share {
+.ytt-music-player-action {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -13,12 +13,12 @@
   cursor: pointer;
 }
 
-.ytt-music-share:hover {
+.ytt-music-player-action:hover {
   color: var(--ytmusic-text-primary, #fff);
   background: rgb(255 255 255 / 14%);
 }
 
-.ytt-music-share:focus-visible {
+.ytt-music-player-action:focus-visible {
   outline: 2px solid var(--ytmusic-text-primary, #fff);
   outline-offset: 2px;
 }
