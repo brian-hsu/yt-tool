@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "YT Tool",
-  "version": "0.5.1",
-  "description": "優化 YouTube 使用體驗：播放速度微調、隱藏干擾元素、停用自動播放、剩餘時間與截圖，並強化 YouTube Music 音量控制。",
+  "version": "0.5.2",
+  "description": "優化 YouTube 使用體驗：播放速度微調、隱藏干擾元素、停用自動播放、剩餘時間與截圖，並為 YouTube Music 加入音量控制與快速分享。",
   "permissions": ["storage"],
   "host_permissions": ["https://www.youtube.com/*"],
   "action": {
@@ -24,14 +24,14 @@
     },
     {
       "matches": ["https://music.youtube.com/*"],
-      "js": ["src/content/music-volume-native.js"],
+      "js": ["src/content/music-volume-native.js", "src/content/music-share.js"],
       "world": "MAIN",
       "run_at": "document_start"
     },
     {
       "matches": ["https://music.youtube.com/*"],
       "js": ["src/content/music-volume.js"],
-      "css": ["src/content/music-volume.css"],
+      "css": ["src/content/music-volume.css", "src/content/music-share.css"],
       "run_at": "document_start"
     }
   ]

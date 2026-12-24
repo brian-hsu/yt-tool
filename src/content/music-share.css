@@ -1,0 +1,24 @@
+.ytt-music-share {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ytmusic-text-secondary, #aaa);
+  cursor: pointer;
+}
+
+.ytt-music-share:hover {
+  color: var(--ytmusic-text-primary, #fff);
+  background: rgb(255 255 255 / 14%);
+}
+
+.ytt-music-share:focus-visible {
+  outline: 2px solid var(--ytmusic-text-primary, #fff);
+  outline-offset: 2px;
+}
