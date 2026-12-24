@@ -1,0 +1,121 @@
+.ytt-music-volume {
+  flex: 0 0 auto;
+  color: var(--ytmusic-text-primary, #fff);
+  font: 600 12px/1 Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.ytt-music-volume button {
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ytt-music-volume > button {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+}
+
+.ytt-music-volume button:hover,
+.ytt-music-volume > button:has(+ :popover-open) {
+  background: rgb(255 255 255 / 14%);
+}
+
+.ytt-music-volume :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.ytt-music-volume-panel {
+  position: fixed;
+  position-anchor: auto;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  inset: auto 12px 84px auto;
+  right: anchor(right, 12px);
+  bottom: calc(anchor(top, 76px) + 8px);
+  margin: 0;
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 12px;
+  background: #212121;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+  color: inherit;
+  width: min(200px, calc(100vw - 48px));
+  color-scheme: dark;
+}
+
+.ytt-music-volume-feedback {
+  position: fixed;
+  position-anchor: auto;
+  position-area: top span-all;
+  justify-self: anchor-center;
+  position-try-fallbacks: flip-block;
+  position-visibility: anchors-visible;
+  inset: auto;
+  margin: 0 0 8px;
+  padding: 6px 9px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 8px;
+  background: #212121;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 40%);
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ytt-music-volume-feedback:popover-open {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.ytt-music-volume-feedback strong {
+  font-size: 16px;
+}
+
+.ytt-music-volume-feedback [data-direction="up"] {
+  color: #a6f4c5;
+}
+
+.ytt-music-volume-feedback [data-direction="down"] {
+  color: #ffb4ab;
+}
+
+.ytt-music-volume-feedback [data-direction="limit"] {
+  color: #ddd;
+}
+
+.ytt-music-volume-fine,
+.ytt-music-volume-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ytt-music-volume-fine > button {
+  flex: 0 0 32px;
+  height: 32px;
+  font-size: 18px;
+}
+
+.ytt-music-volume-fine > input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: currentColor;
+}
+
+.ytt-music-volume-presets {
+  margin-top: 8px;
+}
+
+.ytt-music-volume-presets > button {
+  flex: 1;
+  height: 28px;
+  background: rgb(255 255 255 / 8%);
+}

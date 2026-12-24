@@ -8,6 +8,10 @@ const YTT_DEFAULTS = Object.freeze({
   speedAllSites: true,   // 速度功能也套用到 YouTube 以外的網站
   speedBadge: true,      // 影片左上角常駐顯示目前速度（滑鼠移上去可按 − + ↺）
 
+  // YouTube Music 音量
+  musicVolumePercent: true,
+  musicVolumeStep: 1,
+
   // 隱藏干擾元素
   hideShorts: false,
   hideHomeFeed: false,
